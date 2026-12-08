@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pupper Tic-Tac-Toe</title>
+<meta name="description" content="Pupper, a small quadruped robot, plays tic-tac-toe with you on a paper board on the floor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 7l18 18M25 7L7 25' stroke='%23d6453d' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #fbf8f1;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #5d636b;
+    --line: #e3ddd0;
+    --grid: #2b2f36;
+    --x: #d6453d;      /* stamp red */
+    --o: #2f6fd6;      /* marker blue */
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #16181c;
+      --card: #1f2227;
+      --ink: #ece9e2;
+      --muted: #a2a7ae;
+      --line: #33373e;
+      --grid: #d8d4cb;
+      --x: #ff6b61;
+      --o: #6ea2ff;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font: 17px/1.65 Inter, system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    /* faint graph-paper texture */
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-attachment: fixed;
+  }
+  a { color: var(--o); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+
+  /* nav */
+  header.nav {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  header.nav .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .brand svg { width: 22px; height: 22px; }
+  header.nav nav { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; }
+  header.nav nav a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
+  header.nav nav a:hover { color: var(--ink); }
+
+  /* hero */
+  .hero { text-align: center; padding: 64px 0 24px; }
+  .hero .marks { font-family: Caveat, cursive; font-size: 30px; letter-spacing: 6px; margin-bottom: 4px; }
+  .x { color: var(--x); } .o { color: var(--o); }
+  h1 { font-size: clamp(36px, 7vw, 60px); line-height: 1.05; margin: 0 0 16px; letter-spacing: -0.02em; }
+  .tagline { font-size: 19px; color: var(--muted); max-width: 620px; margin: 0 auto 20px; }
+  .authors { font-size: 16px; margin-bottom: 6px; }
+  .affil { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+  .links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px; border-radius: 999px;
+    background: var(--ink); color: var(--paper);
+    text-decoration: none; font-weight: 600; font-size: 15px;
+  }
+  .btn.alt { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+
+  /* video */
+  .video {
+    position: relative; aspect-ratio: 16 / 9; margin: 32px 0 8px;
+    border-radius: 14px; overflow: hidden; box-shadow: var(--shadow);
+    border: 1px solid var(--line); background: #000;
+  }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 28px 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; text-align: center; }
+  .stat b { display: block; font-size: 26px; }
+  .stat span { font-size: 13px; color: var(--muted); }
+
+  /* sections */
+  section { padding: 40px 0 8px; scroll-margin-top: 60px; }
+  h2 { font-size: 28px; margin: 0 0 12px; display: flex; align-items: center; gap: 12px; letter-spacing: -0.01em; }
+  h2 .tag { font-family: Caveat, cursive; font-size: 34px; line-height: 1; }
+  h3 { font-size: 18px; margin: 24px 0 6px; }
+  p { margin: 0 0 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow); }
+  .lead { font-size: 18px; }
+  code { font-size: 0.88em; background: color-mix(in srgb, var(--line) 60%, transparent); padding: 1px 6px; border-radius: 5px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+
+  /* the turn, laid out on a 3x3 board */
+  .turn-board {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    border: 0; margin-top: 8px;
+  }
+  .cell {
+    padding: 18px 16px; min-height: 150px;
+    border-color: var(--grid); border-style: solid; border-width: 0;
+  }
+  .turn-board .cell:nth-child(-n+6) { border-bottom-width: 3px; }
+  .turn-board .cell:not(:nth-child(3n)) { border-right-width: 3px; }
+  .cell .num { font-family: Caveat, cursive; font-size: 30px; line-height: 1; }
+  .cell h4 { margin: 4px 0 4px; font-size: 16px; }
+  .cell p { font-size: 14px; color: var(--muted); margin: 0; }
+
+  .pipe {
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre; overflow-x: auto; margin: 0;
+  }
+  ul { padding-left: 20px; margin: 0 0 14px; }
+  li { margin-bottom: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* mini game */
+  .play { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: center; }
+  .mini { display: grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(3, 72px); }
+  .mini button {
+    font: 700 54px/1 Caveat, cursive; background: transparent; border: 0;
+    border-color: var(--grid); border-style: solid; cursor: pointer; color: var(--ink); padding: 0;
+  }
+  .mini button:nth-child(-n+6) { border-bottom-width: 3px; }
+  .mini button:not(:nth-child(3n)) { border-right-width: 3px; }
+  .mini button:disabled { cursor: default; }
+  .mini button.win { background: color-mix(in srgb, var(--x) 14%, transparent); }
+  .say { font-size: 17px; min-height: 52px; }
+  .say .who { font-weight: 700; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .controls button {
+    font: 500 14px Inter, sans-serif; padding: 6px 14px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer;
+  }
+  .controls button.on { border-color: var(--ink); }
+
+  footer { text-align: center; color: var(--muted); font-size: 14px; padding: 56px 0 40px; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 640px) {
+    body { font-size: 16px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .two { grid-template-columns: 1fr; }
+    .play { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .controls { justify-content: center; }
+    .cell { min-height: 0; padding: 12px 8px; }
+    .cell p { font-size: 12.5px; }
+    header.nav .wrap { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Pupper Tic-Tac-Toe, back to top">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7l18 18M25 7L7 25" stroke="var(--x)" stroke-width="5" stroke-linecap="round"/></svg>
+      Pupper TTT
+    </a>
+    <nav>
+      <a href="#problem">Why</a>
+      <a href="#turn">A turn</a>
+      <a href="#hardware">Hardware</a>
+      <a href="#vision">Vision</a>
+      <a href="#walking">Walking</a>
+      <a href="#personality">Personality</a>
+      <a href="#play">Play</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+  <div class="hero">
+    <div class="marks"><span class="x">X</span> <span class="o">O</span> <span class="x">X</span></div>
+    <h1>Pupper Tic-Tac-Toe</h1>
+    <p class="tagline">A small quadruped robot that plays tic-tac-toe with you on a paper board on the floor. It talks with you, reads the board with a camera under its belly, walks over the grid and crouches to stamp its own X.</p>
+    <div class="authors">
+      <a href="https://www.linkedin.com/in/elanu-karakus/" target="_blank" rel="noopener">Elanu Karakus</a> ·
+      <a href="https://www.linkedin.com/in/malakhalabya/" target="_blank" rel="noopener">Malak Halabya</a> ·
+      <a href="https://www.linkedin.com/in/tiffany-zhang-048732280/" target="_blank" rel="noopener">Tiffany Zhang</a> ·
+      <a href="https://www.linkedin.com/in/itairn/" target="_blank" rel="noopener">Itai Reingold-Nutman</a>
+    </div>
+    <div class="affil">Stanford CS 123</div>
+    <div class="links">
+      <a class="btn" href="https://www.youtube.com/watch?v=MyzNgLuVGsI" target="_blank" rel="noopener">▶ Video</a>
+      <a class="btn alt" href="https://github.com/elnukk/pupper-tictactoe" target="_blank" rel="noopener">Code</a>
+    </div>
+  </div>
+
+  <div class="video">
+    <iframe src="https://www.youtube-nocookie.com/embed/MyzNgLuVGsI" title="Pupper Tic-Tac-Toe demo" loading="lazy"
+      allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>±1.5 cm</b><span>stamp alignment</span></div>
+    <div class="stat"><b>60 px/cm</b><span>belly camera</span></div>
+    <div class="stat"><b>17 mm</b><span>X stamp</span></div>
+    <div class="stat"><b>3</b><span>difficulty levels</span></div>
+  </div>
+
+  <section id="problem">
+    <h2><span class="tag x">X</span> The problem</h2>
+    <p class="lead">Loneliness is common, and it is worst for people who live alone or spend long days at home. A pet helps, but not everyone can keep one, and a screen doesn't give you anyone to do things with.</p>
+    <p>Games are one of the easiest ways for people to interact: you take turns, talk, tease and celebrate together. Pupper turns that into something physical. It sits across the board from you, waits for your move, says what it's thinking, walks onto the board to play, cheers when it wins and is a good sport when it loses. <strong>You aren't watching it. You're playing with it.</strong></p>
+  </section>
+
+  <section id="turn">
+    <h2><span class="tag o">O</span> A turn</h2>
+    <p>Gemini Live only talks. It never reads the board from video and never picks Pupper's move. The game code on the robot reads the board, chooses the move with minimax, and runs the stamping trip. Every reply tells Gemini what to say next.</p>
+    <div class="turn-board">
+      <div class="cell"><div class="num x">1</div><h4>Rest</h4><p>Pupper waits just off the board while you draw your O, then say "done".</p></div>
+      <div class="cell"><div class="num o">2</div><h4>Read</h4><p>It walks in, looking down every 5 cm, and finds the one empty cell that now reads O.</p></div>
+      <div class="cell"><div class="num x">3</div><h4>Decide</h4><p>The move chooser picks a cell. Pupper says what you played and where it's going.</p></div>
+      <div class="cell"><div class="num o">4</div><h4>Line up</h4><p>Small measured moves, sideways then forward, until the stamp is within 1.5 cm of the cell's middle.</p></div>
+      <div class="cell"><div class="num x">5</div><h4>Stamp</h4><p>It crouches and holds for 2 s, then stands and checks the new X from above.</p></div>
+      <div class="cell"><div class="num o">6</div><h4>Back off</h4><p>"I made my move, your turn." Pupper returns to rest.</p></div>
+      <div class="cell"><div class="num x">✋</div><h4>Stop</h4><p>Say "stop" or "freeze" any time. The job is cancelled, the game stays on.</p></div>
+      <div class="cell"><div class="num o">💬</div><h4>Only "done"</h4><p>Chat like "nice" doesn't end your turn, so Pupper never walks in while you're drawing.</p></div>
+      <div class="cell"><div class="num x">🧠</div><h4>State on the robot</h4><p>The board lives on the robot, not in Gemini, so it picks up mid-game after reconnects.</p></div>
+    </div>
+
+    <h3>System</h3>
+    <div class="card"><pre class="pipe"> web app (Gemini Live: voice, face)  ──tool calls──▶  robot server
+        ▲  speech in/out                              │
+        │                                             ▼
+   person ◀── stamps, tricks, song ──  ROS 2 stack: walk, tricks, cmd_vel_mux
+                                                      │
+                                belly camera ──▶ grid reader, move chooser, stamping</pre></div>
+    <p style="margin-top:14px">One timing detail mattered a lot: Gemini never starts the stamp. It announces the move, and the app triggers the walk 0.4 s after that line finishes playing. When Gemini was asked to call the tool itself, it called it before speaking, or twice.</p>
+  </section>
+
+  <section id="hardware">
+    <h2><span class="tag x">X</span> Hardware added</h2>
+    <div class="card" style="padding:6px 10px">
+      <table>
+        <tr><th>Part</th><th>Where</th><th>What it's for</th></tr>
+        <tr><td><strong>USB camera</strong><br><span style="color:var(--muted);font-size:13px">ELP 16MP, ~106°</span></td><td>Under the body, looking straight down, ~13 cm above the paper</td><td>Reads the board and steers the stamp. Sees the whole grid at about 60 px/cm.</td></tr>
+        <tr><td><strong>LED light</strong></td><td>Next to the belly camera</td><td>Lights the paper, which otherwise sits in Pupper's own shadow.</td></tr>
+        <tr><td><strong>17 mm X stamp</strong></td><td>Centreline under the chest</td><td>Touches the paper only when Pupper crouches.</td></tr>
+      </table>
+    </div>
+    <p style="margin-top:14px">Pupper's own parts are still used: the fisheye head camera walks Pupper in from rest and measures the walk, and the speaker, microphone and screen run the app.</p>
+  </section>
+
+  <section id="vision">
+    <h2><span class="tag o">O</span> Reading the board</h2>
+    <p>The printed A3 board has four ArUco markers and a 3 × 3 grid of 7.5 cm cells. A 17 mm stamp can land 2.9 cm off-centre and still fall inside its cell. The belly camera locates itself from the four inner crossings of the grid, the corners of the middle square:</p>
+    <div class="two">
+      <div class="card">
+        <ul style="margin:0">
+          <li><strong>Ink mask:</strong> pixels well below local paper brightness; soft shadow doesn't count.</li>
+          <li><strong>Thin strokes only:</strong> a morphological opening removes feet, shins and markers.</li>
+          <li><strong>Lines:</strong> a Hough transform finds up-down and across lines separately, so a tilted camera still works.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <ul style="margin:0">
+          <li><strong>Middle square:</strong> the strongest pairing whose crossings form a plausible square.</li>
+          <li><strong>Refine:</strong> a Huber line fit at full resolution around each crossing.</li>
+          <li><strong>Pose:</strong> <code>solvePnP</code> gives position and heading to a fraction of a millimetre.</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:14px">Marks are read from a top-down warp. In each cell, the biggest thin dark stroke is an <span class="x"><strong>X</strong></span> if there's ink at its centre and an <span class="o"><strong>O</strong></span> if it encloses paper. Grid lines, shadows and a lamp's tint all fail the stroke test.</p>
+  </section>
+
+  <section id="walking">
+    <h2><span class="tag x">X</span> Centimetre steps</h2>
+    <p>Stamping needs tiny moves, like a 4 cm sidestep or a 2 cm shuffle. The course's trot policy drags the body on pure sidesteps and barely responds to small commands, so we trained a new walking policy in pupper-mjlab with two changes:</p>
+    <div class="two">
+      <div class="card"><h3 style="margin-top:0">Lift gait</h3><p style="margin:0">For turns and sidesteps the feet step up and down in place with no stride. The policy shifts the body between touchdowns. The trot still plays for walking forward and back.</p></div>
+      <div class="card"><h3 style="margin-top:0">Velocity estimator</h3><p style="margin:0">A small network reads 15 frames of IMU and joint history and estimates body velocity, so the policy knows how fast it's really moving and can follow slow commands.</p></div>
+    </div>
+    <p style="margin-top:14px">The result: forward moves repeat to within 0.4 cm. The crouch reuses the trained push-up trick, holding at the bottom of the first push-up for 2 s, and a calibration step measures where the X really lands relative to the camera.</p>
+  </section>
+
+  <section id="personality">
+    <h2><span class="tag o">O</span> Personality</h2>
+    <p>Pupper is 3 in dog years, grew up playing games around the Stanford lab, and dreams of becoming a Grandmaster. It loves belly rubs and is afraid of slippery floors and the vacuum cleaner. It turns refusals into board-game lines: <em>"Invalid move! That's too far for one turn."</em></p>
+    <ul>
+      <li><strong>Fun facts</strong> while it walks over to stamp. The Noughts and Crosses one comes in a posh British accent.</li>
+      <li><strong>Celebration:</strong> when it wins it sits, holds up its paw for a high five, and plays its song. A draw is a "stalemate".</li>
+      <li><strong>Difficulty:</strong> easy, normal or unbeatable. It always opens in the centre, the cell it stamps best.</li>
+      <li><strong>Face:</strong> animated eyes on Pupper's screen follow people.</li>
+    </ul>
+  </section>
+
+  <section id="play">
+    <h2><span class="tag x">X</span> Your move</h2>
+    <p>Pupper's move chooser, running in your browser. You're <span class="o"><strong>O</strong></span>.</p>
+    <div class="card play">
+      <div class="mini" id="mini" aria-label="Tic-tac-toe board"></div>
+      <div>
+        <div class="say" id="say"><span class="who">Pupper:</span> Your turn! Draw your O.</div>
+        <div class="controls">
+          <button data-level="easy">Easy</button>
+          <button data-level="normal" class="on">Normal</button>
+          <button data-level="unbeatable">Unbeatable</button>
+          <button id="again">Start over</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="x">X</span> <span class="o">O</span> <span class="x">X</span><br>
+    Pupper Tic-Tac-Toe · Stanford CS 123 · <a href="#top">Back to top</a>
+  </div>
+</footer>
+
+<script>
+  // Mini version of board/tictactoe.py: minimax, random-move rate per level,
+  // centre opening, and always take a win.
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const RANDOM = { easy: 0.6, normal: 0.2, unbeatable: 0 };
+  const NAMES = ["top left","top middle","top right","middle left","centre","middle right","bottom left","bottom middle","bottom right"];
+  let board, over, level = "normal";
+  const mini = document.getElementById("mini"), say = document.getElementById("say");
+
+  const winner = b => {
+    for (const l of LINES) if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]]) return { p: b[l[0]], l };
+    return b.every(Boolean) ? { p: "draw" } : null;
+  };
+  const empty = b => b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  function minimax(b, turn) {
+    const w = winner(b);
+    if (w) return { s: w.p === "X" ? 1 : w.p === "O" ? -1 : 0 };
+    let best = { s: turn === "X" ? -2 : 2 };
+    for (const i of empty(b)) {
+      b[i] = turn;
+      const s = minimax(b, turn === "X" ? "O" : "X").s;
+      b[i] = "";
+      if (turn === "X" ? s > best.s : s < best.s) best = { s, i };
+    }
+    return best;
+  }
+  function choose(b) {
+    for (const i of empty(b)) { b[i] = "X"; const w = winner(b); b[i] = ""; if (w && w.p === "X") return i; }
+    if (!b[4]) return 4;
+    if (Math.random() < RANDOM[level]) { const e = empty(b); return e[Math.floor(Math.random() * e.length)]; }
+    return minimax(b.slice(), "X").i;
+  }
+  const talk = t => say.innerHTML = '<span class="who">Pupper:</span> ' + t;
+
+  function render(win) {
+    mini.querySelectorAll("button").forEach((btn, i) => {
+      btn.textContent = board[i];
+      btn.className = (board[i] === "X" ? "x" : board[i] === "O" ? "o" : "") + (win && win.l && win.l.includes(i) ? " win" : "");
+      btn.disabled = over || !!board[i];
+      btn.setAttribute("aria-label", NAMES[i] + (board[i] ? ", " + board[i] : ", empty"));
+    });
+  }
+  function finish(w) {
+    over = true;
+    talk(w.p === "X" ? "Woohoo, I won! Give me a high five! 🐾" : w.p === "O" ? "You got me! Well played. Rematch?" : "Stalemate! Good game.");
+    render(w);
+  }
+  function play(i) {
+    if (over || board[i]) return;
+    board[i] = "O";
+    let w = winner(board);
+    if (w) return finish(w);
+    over = true; render(); talk("You took the " + NAMES[i] + ". Hands off the board...");
+    setTimeout(() => {
+      over = false;
+      const m = choose(board);
+      board[m] = "X";
+      w = winner(board);
+      if (w) return finish(w);
+      talk("I'm going " + NAMES[m] + ". I made my move, your turn!");
+      render();
+    }, 700);
+  }
+  function reset() { board = Array(9).fill(""); over = false; talk("Your turn! Draw your O."); render(); }
+
+  for (let i = 0; i < 9; i++) { const b = document.createElement("button"); b.onclick = () => play(i); mini.appendChild(b); }
+  document.querySelectorAll("[data-level]").forEach(b => b.onclick = () => {
+    level = b.dataset.level;
+    document.querySelectorAll("[data-level]").forEach(x => x.classList.toggle("on", x === b));
+    reset(); talk("Okay, " + level + " mode. Your turn!");
+  });
+  document.getElementById("again").onclick = reset;
+  reset();
+</script>
+</body>
+</html>
